@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>삼국시대 문화유산 디지털 발굴 체험관</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="디지털 헤리티지 기술을 활용한 삼국시대 문화유산 발굴 체험 웹사이트입니다. 고구려, 백제, 신라의 대표 유물을 3D로 경험해 보세요.">
+  <meta name="keywords" content="디지털 헤리티지, 문화유산, 삼국시대, 고구려 금동관, 백제 금동대향로, 신라 금관, 3D 발굴, 유물 복원">
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Three.js & OrbitControls (for Excavation & Restoration) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+  
+  <!-- GSAP for Animations -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  
+  <!-- Google <model-viewer> (for final 3D visualization and AR) -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+</head>
+<body>
+  <!-- Background Ambient Particles Canvas -->
+  <canvas id="ambient-canvas"></canvas>
+
+  <div class="app-container">
+    
+    <!-- ========================================== -->
+    <!-- 1. MAIN PAGE                               -->
+    <!-- ========================================== -->
+    <section id="main-page" class="page-section active">
+      <div class="main-hero">
+        <div class="hero-badge">DIGITAL HERITAGE EXPERIENCE</div>
+        <h1 class="hero-title">삼국시대 문화유산<br><span class="highlight-gold">발굴 & 3D 관람 체험관</span></h1>
+        <p class="hero-subtitle">
+          디지털 3D 스캐닝 기술로 만나는 찬란한 역사.<br>
+          고구려, 백제, 신라의 묻혀진 유물을 직접 발굴하고 3D로 관람해 보세요.
+        </p>
+        <button id="btn-start-experience" class="btn btn-primary btn-large">
+          <span>체험 시작하기</span> <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. LIST PAGE                               -->
+    <!-- ========================================== -->
+    <section id="list-page" class="page-section">
+      <div class="section-header">
+        <button class="btn-back btn-to-main" title="메인으로 이동"><i class="fa-solid fa-house"></i></button>
+        <div class="header-titles">
+          <h2 class="section-title">발굴 유물 선택</h2>
+          <p class="section-subtitle">조사를 시작할 삼국의 문화유산을 선택해 주세요.</p>
+        </div>
+      </div>
+      
+      <div class="relics-grid" id="relics-list-container">
+        <!-- Relic Cards dynamically generated here -->
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. DETAIL PAGE                             -->
+    <!-- ========================================== -->
+    <section id="detail-page" class="page-section">
+      <div class="detail-header">
+        <div class="detail-header-left">
+          <button id="btn-back-to-list" class="btn-back" title="목록으로 이동"><i class="fa-solid fa-chevron-left"></i></button>
+          <div>
+            <span class="kingdom-tag" id="detail-kingdom-tag">신라</span>
+            <h3 class="relic-title" id="detail-relic-title">경주 신라 금관</h3>
+          </div>
+        </div>
+        
+        <!-- Interactive Step Stepper -->
+        <div class="step-stepper">
+          <div class="step-node active" id="step-node-excavation" data-step="excavation">
+            <span class="step-num">1</span>
+            <span class="step-label">유물 발굴</span>
+          </div>
+          <div class="step-connector" id="connector-1"></div>
+          <div class="step-node" id="step-node-viewer" data-step="viewer">
+            <span class="step-num">2</span>
+            <span class="step-label">3D 관람</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Detail Layout (Split-screen on desktop) -->
+      <div class="detail-body">
+        
+        <!-- Left Pane: 3D Interaction Window -->
+        <div class="interactive-window">
+          
+          <!-- Mode A: Excavation Scene -->
+          <div id="container-excavation" class="interaction-container active">
+            <div class="stage-overlay">
+              <span class="instruction"><i class="fa-solid fa-gavel"></i> 암석을 타격하여 내부에 묻힌 유물을 발굴하세요!</span>
+              <div class="progress-bar-container">
+                <div class="progress-info">
+                  <span>발굴 진행도</span>
+                  <span id="excavation-percent">0%</span>
+                </div>
+                <div class="progress-bar-track">
+                  <div class="progress-bar-fill" id="excavation-progress" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+            <div id="canvas-excavation-holder" class="canvas-holder"></div>
+            <button id="btn-hammer-strike" class="btn btn-gold btn-hammer-action">
+              <i class="fa-solid fa-gavel"></i> 망치로 타격하기
+            </button>
+          </div>
+
+
+
+          <!-- Mode C: model-viewer Showcase Scene -->
+          <div id="container-viewer" class="interaction-container">
+            <model-viewer id="relic-model-viewer" 
+              src=""
+              alt="삼국시대 복원 유물" 
+              camera-controls
+              auto-rotate 
+              shadow-intensity="1.5" 
+              shadow-softness="0.8"
+              environment-image="neutral"
+              exposure="1.0"
+              ar
+              ar-modes="webxr quick-look"
+              class="model-viewer-element">
+              
+              <!-- Hotspots will be dynamically added here -->
+              
+              <!-- AR Button -->
+              <button slot="ar-button" id="ar-button">
+                <i class="fa-solid fa-cube"></i> 내 방에 배치하기 (AR)
+              </button>
+            </model-viewer>
+            
+            <div class="viewer-controls">
+              <button id="btn-viewer-rotate" class="btn-viewer-tool active" title="자동 회전 토글"><i class="fa-solid fa-rotate"></i></button>
+              <button id="btn-viewer-reset" class="btn-viewer-tool" title="카메라 리셋"><i class="fa-solid fa-compress"></i></button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right Pane: Relic Information Panel -->
+        <div class="info-sidebar">
+          <div class="info-card glass-panel">
+            <div class="info-card-header">
+              <h4 class="info-card-title">유물 도감 정보</h4>
+              <span class="status-badge" id="info-status-badge">발굴 중</span>
+            </div>
+            
+            <div class="info-card-body">
+              <div class="relic-desc-short" id="info-desc-short">
+                유물 발굴을 완료하시면 이곳에 상세한 역사적 의의와 설명이 표시됩니다.
+              </div>
+
+              <!-- Collapsible Details Container (Hidden or locked before restoration) -->
+              <div class="relic-specs-container locked" id="info-specs-container">
+                <div class="relic-spec-row">
+                  <span class="spec-label">명칭</span>
+                  <span class="spec-value" id="spec-name">-</span>
+                </div>
+                <div class="relic-spec-row">
+                  <span class="spec-label">시대</span>
+                  <span class="spec-value" id="spec-era">-</span>
+                </div>
+                <div class="relic-spec-row">
+                  <span class="spec-label">출토 지역</span>
+                  <span class="spec-value" id="spec-site">-</span>
+                </div>
+                <div class="relic-spec-row">
+                  <span class="spec-label">용도 및 크기</span>
+                  <span class="spec-value" id="spec-usage">-</span>
+                </div>
+                
+                <div class="spec-desc-block">
+                  <h5 class="desc-block-title">역사적 의의 및 특징</h5>
+                  <p id="spec-desc-long">-</p>
+                </div>
+              </div>
+              
+              <!-- Dynamic Hotspot Description Panel (Fades in when a hotspot is clicked) -->
+              <div class="hotspot-desc-card" id="hotspot-desc-card">
+                <button class="btn-close-hotspot" id="btn-close-hotspot"><i class="fa-solid fa-xmark"></i></button>
+                <h5 class="hotspot-title" id="hotspot-title">핫스팟 타이틀</h5>
+                <p class="hotspot-content" id="hotspot-content">핫스팟 해설 내용</p>
+              </div>
+
+              <!-- Interactive State Action Button -->
+              <div class="action-footer">
+                <button id="btn-next-action" class="btn btn-primary w-full disabled" disabled>
+                  <span>다음 단계 진행</span> <i class="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Developer/Admin helper to download GLB assets -->
+    <div class="dev-panel" id="dev-panel">
+      <div class="dev-panel-header">
+        <span><i class="fa-solid fa-code"></i> Developer Asset Builder</span>
+        <button id="btn-toggle-dev"><i class="fa-solid fa-chevron-down"></i></button>
+      </div>
+      <div class="dev-panel-content">
+        <p>본 사이트는 .glb 파일을 model-viewer로 렌더링합니다. assets 폴더가 비어 있는 경우, 사이트 내부 엔진이 실시간으로 3D 모델을 생성하여 임시 Blob URL로 렌더링(폴백 작동)합니다.</p>
+        <p>실제 물리적인 <b>.glb 파일</b>로 프로젝트에 저장하시려면 아래 버튼을 눌러 각 파일을 다운로드해 <code>assets/</code> 폴더에 넣어주세요.</p>
+        <div class="dev-buttons">
+          <button class="btn btn-sm btn-gold" onclick="window.RelicModelGenerator.downloadRelicGLB('goguryeo')"><i class="fa-solid fa-download"></i> 고구려 금동관 GLB</button>
+          <button class="btn btn-sm btn-gold" onclick="window.RelicModelGenerator.downloadRelicGLB('baekje')"><i class="fa-solid fa-download"></i> 백제 금동대향로 GLB</button>
+          <button class="btn btn-sm btn-gold" onclick="window.RelicModelGenerator.downloadRelicGLB('silla')"><i class="fa-solid fa-download"></i> 신라 금관 GLB</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Sound effect wrappers (Web Audio API generated dynamically in app.js, no external audio files required!) -->
+
+  <!-- Load Custom JS Modules -->
+  <script src="js/relics.js"></script>
+  <script src="js/stageExcavation.js"></script>
+  <script src="js/stageViewer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
